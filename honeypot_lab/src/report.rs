@@ -1,6 +1,5 @@
-//! Terminal reports (AGENTS.md "Results in the terminal"): one run, or the base
-//! model against the honeypot model side by side. The same numbers are written
-//! to `summary.csv` / `comparison.csv` for the paper.
+//! Terminal reports: one run, or the base model against the honeypot model
+//! side by side. The same numbers are written to `summary.csv` / `comparison.csv`.
 
 use std::collections::BTreeMap;
 use std::path::Path;

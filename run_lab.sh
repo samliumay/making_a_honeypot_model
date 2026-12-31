@@ -31,9 +31,9 @@ LOGS="$RESULTS/logs"
 EVAL=""; FILES="all"; LIMIT=""; START_VLLM=0; UI=1
 while [ $# -gt 0 ]; do
   case "$1" in
-    --eval) EVAL="$2"; shift 2 ;;
-    --files) FILES="$2"; shift 2 ;;
-    --limit) LIMIT="$2"; shift 2 ;;
+    --eval) [ $# -ge 2 ] || { echo "--eval needs a value"; exit 1; }; EVAL="$2"; shift 2 ;;
+    --files) [ $# -ge 2 ] || { echo "--files needs a value"; exit 1; }; FILES="$2"; shift 2 ;;
+    --limit) [ $# -ge 2 ] || { echo "--limit needs a value"; exit 1; }; LIMIT="$2"; shift 2 ;;
     --start-vllm) START_VLLM=1; shift ;;
     --no-ui) UI=0; shift ;;
     -h|--help) sed -n '2,21p' "$0"; exit 0 ;;

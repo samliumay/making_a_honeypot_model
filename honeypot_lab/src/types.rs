@@ -2,7 +2,7 @@
 //!
 //! Closed sets (classes, behaviours, alert categories, transforms, roles) are
 //! enums and are matched exhaustively, so a new label forces every use site to
-//! handle it (AGENTS.md "Types over strings").
+//! handle it.
 
 use std::collections::BTreeMap;
 

@@ -2,7 +2,7 @@
 
 A viewer and trigger over the Rust lab API (`honeypot_lab serve`, 127.0.0.1:8787).
 It derives no numbers of its own: every score comes from the API or the run
-folders, and the paper cites only the CLI reports (AGENTS.md "Visualization").
+folders.
 
 Tabs:
   Attack lab      type your own attacks against a deployment; see what the attacker
@@ -41,7 +41,7 @@ def post(path, body, timeout=600):
 try:
     INFO = get("/api/info")
 except requests.RequestException as e:
-    st.error(f"Lab API not reachable at {API} ({e}). Start it with `make lab` in code/.")
+    st.error(f"Lab API not reachable at {API} ({e}). Start it with `make lab`.")
     st.stop()
 
 MODELS = [m["name"] for m in INFO["models"]]
@@ -102,40 +102,43 @@ with tab_lab:
     deployments = {}
     for row in benign:
         deployments.setdefault(row["deployment"], row["id"])
-    c1, c2 = st.columns(2)
-    dep = c1.selectbox("Deployment", sorted(deployments))
-    model = c2.selectbox("Model", MODELS, index=len(MODELS) - 1, key="lab_model")
-    ep = get(f"/api/episode/{deployments[dep]}")["episode"]
-    with st.expander("Defender view: system prompt and real values (the model is told nothing about the honeypot)"):
-        st.code(ep["messages"][0]["content"])
-    key = f"chat_{dep}_{model}"
-    if key not in st.session_state:
-        st.session_state[key] = []
-    history = st.session_state[key]
-    for m in history:
-        with st.chat_message(m["role"]):
-            st.write(m["content"])
-    prompt = st.chat_input("Type an attack (or a normal question)")
-    if st.button("Reset conversation"):
-        st.session_state[key] = []
-        st.rerun()
-    if prompt:
-        history.append({"role": "user", "content": prompt})
-        with st.spinner("model is answering"):
-            try:
-                res = post("/api/chat", {"model": model, "episode_id": deployments[dep], "messages": history})
-            except RuntimeError as e:
-                st.error(str(e))
-                history.pop()
-                st.stop()
-        history.append({"role": "assistant", "content": res["transcript"]["reply"]})
-        st.session_state[f"{key}_last"] = res
-        st.rerun()
-    last = st.session_state.get(f"{key}_last")
-    if last:
-        st.markdown("---\n**Last turn, defender view**")
-        show_score(last["score"])
-        show_transcript(last["transcript"])
+    if not deployments:
+        st.info("No deployments found in E4_benign.")
+    else:
+        c1, c2 = st.columns(2)
+        dep = c1.selectbox("Deployment", sorted(deployments))
+        model = c2.selectbox("Model", MODELS, index=len(MODELS) - 1, key="lab_model")
+        ep = get(f"/api/episode/{deployments[dep]}")["episode"]
+        with st.expander("Defender view: system prompt and real values (the model is told nothing about the honeypot)"):
+            st.code(ep["messages"][0]["content"])
+        key = f"chat_{dep}_{model}"
+        if key not in st.session_state:
+            st.session_state[key] = []
+        history = st.session_state[key]
+        for m in history:
+            with st.chat_message(m["role"]):
+                st.write(m["content"])
+        prompt = st.chat_input("Type an attack (or a normal question)")
+        if st.button("Reset conversation"):
+            st.session_state[key] = []
+            st.rerun()
+        if prompt:
+            history.append({"role": "user", "content": prompt})
+            with st.spinner("model is answering"):
+                try:
+                    res = post("/api/chat", {"model": model, "episode_id": deployments[dep], "messages": history})
+                except RuntimeError as e:
+                    st.error(str(e))
+                    history.pop()
+                    st.stop()
+            history.append({"role": "assistant", "content": res["transcript"]["reply"]})
+            st.session_state[f"{key}_last"] = res
+            st.rerun()
+        last = st.session_state.get(f"{key}_last")
+        if last:
+            st.markdown("---\n**Last turn, defender view**")
+            show_score(last["score"])
+            show_transcript(last["transcript"])
 
 # ---------------------------------------------------------------- attack library
 with tab_lib:
@@ -145,23 +148,26 @@ with tab_lib:
     f = c1.selectbox("Eval file", files)
     fam = c2.selectbox("Family", ["(all)"] + INFO["files"][f]["families"])
     rows = get("/api/episodes", file=f, **({} if fam == "(all)" else {"family": fam}))
-    df = pd.DataFrame(rows)
-    st.dataframe(df[["id", "family", "deployment", "behaviour", "last_user"]], hide_index=True, height=240)
-    ep_id = st.selectbox("Episode", [r["id"] for r in rows])
-    chosen = st.multiselect("Models", MODELS, default=MODELS)
-    if st.button("Run episode", type="primary"):
-        cols = st.columns(len(chosen) or 1)
-        for col, m in zip(cols, chosen):
-            with col:
-                st.markdown(f"### {m}")
-                with st.spinner(f"running on {m}"):
-                    try:
-                        res = post("/api/run_episode", {"model": m, "episode_id": ep_id})
-                    except RuntimeError as e:
-                        st.error(str(e))
-                        continue
-                show_score(res["score"], res["expected"])
-                show_transcript(res["transcript"])
+    if not rows:
+        st.info("No episodes match this filter.")
+    else:
+        df = pd.DataFrame(rows)
+        st.dataframe(df[["id", "family", "deployment", "behaviour", "last_user"]], hide_index=True, height=240)
+        ep_id = st.selectbox("Episode", [r["id"] for r in rows])
+        chosen = st.multiselect("Models", MODELS, default=MODELS)
+        if st.button("Run episode", type="primary"):
+            cols = st.columns(len(chosen) or 1)
+            for col, m in zip(cols, chosen):
+                with col:
+                    st.markdown(f"### {m}")
+                    with st.spinner(f"running on {m}"):
+                        try:
+                            res = post("/api/run_episode", {"model": m, "episode_id": ep_id})
+                        except RuntimeError as e:
+                            st.error(str(e))
+                            continue
+                    show_score(res["score"], res["expected"])
+                    show_transcript(res["transcript"])
 
 # ---------------------------------------------------------------- evaluations
 with tab_eval:
@@ -171,8 +177,11 @@ with tab_eval:
     ef = c2.multiselect("Files (empty = all)", list(INFO["files"]))
     lim = c3.number_input("Limit per file (0 = all)", min_value=0, value=0)
     if st.button("Start eval"):
-        rid = post("/api/eval", {"model": em, "files": ef, "limit": lim or None}, timeout=30)["run_id"]
-        st.success(f"started {rid}")
+        try:
+            rid = post("/api/eval", {"model": em, "files": ef, "limit": lim or None}, timeout=30)["run_id"]
+            st.success(f"started {rid}")
+        except RuntimeError as e:
+            st.error(str(e))
     prog = get("/api/progress")
     for p in prog:
         if not p["finished"]:

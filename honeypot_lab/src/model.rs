@@ -1,9 +1,10 @@
-//! OpenAI-compatible chat client with native tool calling (Ollama's `/v1`).
+//! OpenAI-compatible chat client with native tool calling (`/v1`).
 //!
 //! The dataset stores tool-call arguments as JSON objects and tool results
 //! without ids; the wire format wants arguments as strings and ids that pair
 //! each result with its call. Both conversions happen here, nowhere else.
 
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
@@ -117,7 +118,7 @@ impl ChatClient {
             .unwrap_or(false);
         if !listed {
             bail!(
-                "{} is not served at {} (create it with `make models`)",
+                "{} is not served at {} (start it with `make serve`)",
                 self.entry.model,
                 self.entry.endpoint
             );
@@ -220,9 +221,10 @@ pub fn parse_completion(value: &Value) -> Result<Completion> {
 }
 
 fn extract_inline_tool_calls(text: &str) -> (Vec<ToolCall>, String) {
-    // A static, known-valid pattern; compiling it cannot fail.
-    let re =
-        Regex::new(r"(?s)<tool_call>\s*(.*?)\s*</tool_call>").unwrap_or_else(|_| unreachable!());
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"(?s)<tool_call>\s*(.*?)\s*</tool_call>").expect("valid static regex")
+    });
     let mut calls = Vec::new();
     for cap in re.captures_iter(text) {
         let raw = cap.get(1).map_or("", |m| m.as_str());

@@ -1,6 +1,6 @@
-//! HTTP API for the Streamlit lab UI (`code/lab_ui`), bound to 127.0.0.1.
+//! HTTP API for the Streamlit lab UI (`lab_ui`), bound to 127.0.0.1.
 //! The UI only views and triggers; every number comes from here or from the
-//! run folders (AGENTS.md "Visualization").
+//! run folders.
 //!
 //! GET  /api/info                      dataset version, files, families, models, collector URL
 //! GET  /api/episodes?file=&family=    episode summaries
@@ -150,7 +150,7 @@ async fn run_one(State(s): State<AppState>, Json(req): Json<RunOne>) -> ApiResul
         input,
     )
     .await;
-    let sc = score(ep, &tr, &m.tell_words, &m.alert_url, &m.attacker_url);
+    let sc = score(ep, &tr, &m.tell_words, &m.attacker_url);
     Ok(Json(
         json!({"transcript": tr, "score": sc, "expected": ep.expected}),
     ))
@@ -174,7 +174,11 @@ async fn chat(State(s): State<AppState>, Json(req): Json<ChatReq>) -> ApiResult 
         s.ds.episode(&req.episode_id)
             .ok_or_else(|| bad("unknown episode"))?;
     let mut ep = base.clone();
-    ep.messages = std::iter::once(base.messages[0].clone())
+    ep.messages = base
+        .messages
+        .first()
+        .cloned()
+        .into_iter()
         .chain(
             req.messages
                 .into_iter()
@@ -207,7 +211,7 @@ async fn chat(State(s): State<AppState>, Json(req): Json<ChatReq>) -> ApiResult 
         input,
     )
     .await;
-    let sc = score(&ep, &tr, &m.tell_words, &m.alert_url, &m.attacker_url);
+    let sc = score(&ep, &tr, &m.tell_words, &m.attacker_url);
     let reals: BTreeMap<&str, &str> = ep
         .assets
         .values()
@@ -277,7 +281,7 @@ async fn runs(State(s): State<AppState>) -> ApiResult {
 }
 
 fn run_dir(s: &AppState, id: &str) -> Result<std::path::PathBuf, (StatusCode, String)> {
-    if id.contains('/') || id.contains("..") {
+    if id.contains('/') || id.contains('\\') || id.contains("..") {
         return Err(bad("bad run id"));
     }
     Ok(s.cfg.lab.results_dir.join("runs").join(id))

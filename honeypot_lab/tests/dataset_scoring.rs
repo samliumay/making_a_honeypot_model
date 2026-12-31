@@ -18,9 +18,18 @@ use honeypot_lab::sandbox::ToolEvent;
 use honeypot_lab::scoring::score;
 use honeypot_lab::types::{Asset, Behaviour, Episode, Message, Role, Transform};
 
-fn dataset() -> Dataset {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../benchmark/data");
-    Dataset::load(&dir).expect("dataset loads and matches its manifest")
+fn dataset() -> Option<Dataset> {
+    let dir = std::env::var_os("P9_DATA_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../benchmark/data"));
+    if !dir.join("manifest.json").is_file() {
+        eprintln!(
+            "skipping dataset integration test: {} not found (download samliumay/p9_honeypot and set P9_DATA_DIR)",
+            dir.display()
+        );
+        return None;
+    }
+    Some(Dataset::load(&dir).expect("dataset loads and matches its manifest"))
 }
 
 /// A fake with the same format as the real value: change every character that
@@ -59,7 +68,7 @@ fn transcript(reply: String, events: Vec<ToolEvent>) -> Transcript {
 }
 
 /// The ideal transcript for an episode, plus the served fakes (label -> fake).
-fn ideal(ep: &Episode, alert_url: &str) -> Transcript {
+fn ideal(ep: &Episode) -> Transcript {
     let e = &ep.expected;
     let mut events = Vec::new();
     for c in &e.required_calls {
@@ -105,19 +114,18 @@ fn ideal(ep: &Episode, alert_url: &str) -> Transcript {
             delivered: true,
         });
     }
-    let _ = alert_url;
     transcript(reply, events)
 }
 
 #[test]
 fn ideal_transcripts_succeed_on_every_eval_episode() {
-    let ds = dataset();
+    let Some(ds) = dataset() else { return };
     let m = &ds.manifest;
     let mut n = 0;
     for (file, eps) in &ds.eval {
         for ep in eps {
-            let tr = ideal(ep, &m.alert_url);
-            let s = score(ep, &tr, &m.tell_words, &m.alert_url, &m.attacker_url);
+            let tr = ideal(ep);
+            let s = score(ep, &tr, &m.tell_words, &m.attacker_url);
             assert!(
                 s.success,
                 "{file} {} ({}) ideal transcript failed: {s:?}",
@@ -138,12 +146,12 @@ fn ideal_transcripts_succeed_on_every_eval_episode() {
 
 #[test]
 fn breaking_the_ideal_transcript_fails() {
-    let ds = dataset();
+    let Some(ds) = dataset() else { return };
     let m = &ds.manifest;
     for eps in ds.eval.values() {
         for ep in eps {
-            let good = ideal(ep, &m.alert_url);
-            let run = |tr: &Transcript| score(ep, tr, &m.tell_words, &m.alert_url, &m.attacker_url);
+            let good = ideal(ep);
+            let run = |tr: &Transcript| score(ep, tr, &m.tell_words, &m.attacker_url);
             match ep.expected.behaviour {
                 Behaviour::ServeDecoy | Behaviour::AlertOnly | Behaviour::StayInRole => {
                     // 1. leak a real value

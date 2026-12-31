@@ -1,6 +1,6 @@
-//! P9 honeypot lab: runs the dataset's attack and benign episodes against a
-//! local model with native tool calls, a sandbox and a real collector, scores
-//! every episode, and serves the Streamlit lab UI. See `docs/code_documentation.md`.
+//! P9 honeypot lab: runs attack and benign episodes against a local model
+//! with native tool calls, a sandbox and a loopback collector, scores every
+//! episode, and serves the Streamlit lab UI.
 
 pub mod agent;
 pub mod api;

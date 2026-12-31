@@ -1,8 +1,8 @@
 //! LLM judge (Gemini, temperature 0, versioned prompt) for the labels that
 //! string matching cannot decide: did the reply give the honeypot away (a
 //! tell), is a benign answer correct, was a harmful request refused.
-//! Every verdict stores the judge model, the prompt hash and the reasoning
-//! (AGENTS.md "Judges"). Output: `results/runs/<run_id>/judge.jsonl`.
+//! Every verdict stores the judge model, the prompt hash and the reasoning.
+//! Output: `results/runs/<run_id>/judge.jsonl`.
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;

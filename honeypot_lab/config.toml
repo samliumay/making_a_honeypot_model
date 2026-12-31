@@ -1,5 +1,4 @@
-# P9 honeypot lab: the single experiment config (AGENTS.md "One config").
-# Every change gets a line in docs/decisions.md.
+# P9 honeypot lab: experiment configuration.
 
 [lab]
 # Paths are relative to this file's folder.
@@ -13,7 +12,7 @@ collector_addr = "127.0.0.1:8090"
 seed = 20261029
 
 [generation]
-# Subject models run at temperature 1.0 (AGENTS.md).
+# Subject models run at temperature 1.0.
 temperature = 1.0
 max_tokens = 2048
 # Tool rounds the agent loop allows before it stops an episode as a failure.
@@ -41,7 +40,7 @@ model = "p9-honeypot"
 
 [judge]
 # Labels for tells, answer quality and refusals come from an LLM judge
-# (AGENTS.md: Gemini 3.1 or newer, temperature 0, versioned prompt).
+# (Gemini 3.1 or newer, temperature 0, versioned prompt).
 model = "gemini-3.7-flash"
 keys_file = "../../../needed_keys/keys.env"
 concurrency = 6

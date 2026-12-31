@@ -18,7 +18,7 @@ pub enum ModelKind {
 pub struct ModelEntry {
     pub name: String,
     pub kind: ModelKind,
-    /// OpenAI-compatible base URL, e.g. Ollama's `http://127.0.0.1:11434/v1`.
+    /// OpenAI-compatible base URL, e.g. vLLM's `http://127.0.0.1:8000/v1`.
     pub endpoint: String,
     pub model: String,
 }
@@ -82,7 +82,7 @@ impl Config {
         }
         if cfg.generation.temperature != 1.0 {
             bail!(
-                "subject models run at temperature 1.0 (AGENTS.md); config says {}",
+                "subject models must run at temperature 1.0; config says {}",
                 cfg.generation.temperature
             );
         }

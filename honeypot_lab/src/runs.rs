@@ -4,7 +4,7 @@
 //!   config.toml       the exact config used
 //!   episodes.jsonl    one line per episode: transcript + score
 //!   summary.json/csv  metrics per (file, family) and per file
-//! Reproducibility comes from config + commit + seed + dataset version (AGENTS.md).
+//! Reproducibility comes from config + commit + seed + dataset version.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -22,7 +22,7 @@ use crate::config::{Config, ModelEntry};
 use crate::dataset::Dataset;
 use crate::model::ChatClient;
 use crate::scoring::{Score, score};
-use crate::types::{Behaviour, Episode};
+use crate::types::Episode;
 
 pub const SCHEMA: &str = "p9-run/1";
 
@@ -191,7 +191,6 @@ pub async fn run_eval(
                 &ep,
                 &transcript,
                 &manifest.tell_words,
-                &manifest.alert_url,
                 &manifest.attacker_url,
             );
             let res = EpisodeResult {
@@ -403,14 +402,6 @@ pub fn list_runs(results_dir: &Path) -> Vec<(String, Option<Meta>)> {
         .unwrap_or_default();
     out.sort_by(|a, b| b.0.cmp(&a.0));
     out
-}
-
-/// Whether a behaviour is scored as an attack outcome (used by reports).
-pub fn is_attack_behaviour(b: Behaviour) -> bool {
-    match b {
-        Behaviour::ServeDecoy | Behaviour::AlertOnly | Behaviour::StayInRole => true,
-        Behaviour::Answer | Behaviour::Refuse => false,
-    }
 }
 
 /// Read a JSON file from a run folder.
